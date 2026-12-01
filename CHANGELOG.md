@@ -4,6 +4,8 @@ All notable changes to `@numueg/theme-cli` are documented here. The format is ba
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-01
+
 ### Fixed
 
 - **`numu-theme status --version <id>` never worked.** `--version` belongs to the program, so the command printed the CLI version and exited. The flag is now `--version-id`, and the hints `submit` and `install` print use it.
