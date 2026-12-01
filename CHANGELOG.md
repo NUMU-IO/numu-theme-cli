@@ -4,6 +4,10 @@ All notable changes to `@numueg/theme-cli` are documented here. The format is ba
 
 ## [Unreleased]
 
+### Added
+
+- **`numu-theme deploy --store <id>` puts a theme on a store you own.** `push`, `submit` and `install` go through the marketplace and need a partner account, so a merchant, or a developer working for one, had no way to get a locally built theme onto the store. `deploy` writes the theme source into the store workspace (the one the hub opens under Edit code), then publishes it: NUMU builds it in its sandbox, checks it, and makes it the store theme. `--no-publish` uploads only. Files the workspace has and the directory does not are deleted only with `--prune`. Fonts and images go along (up to 1 MB each); a file under `public/` is published beside the stylesheet, so CSS uses it as `url("./name")`.
+
 ## [0.9.1] - 2026-09-23
 
 ### Fixed
