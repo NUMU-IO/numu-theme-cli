@@ -8,7 +8,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { collectWorkspaceFiles, storeThemeId } from "../commands/deploy";
+import {
+  collectWorkspaceFiles,
+  formatProblems,
+  storeThemeId,
+} from "../commands/deploy";
 
 let dir: string;
 
@@ -85,5 +89,23 @@ describe("storeThemeId", () => {
   it("makes the id unique to the store, once", () => {
     expect(storeThemeId("my-theme", store)).toBe("my-theme-ab12cd34");
     expect(storeThemeId("my-theme-ab12cd34", store)).toBe("my-theme-ab12cd34");
+  });
+});
+
+describe("formatProblems", () => {
+  it("names the file, line and column an editor's terminal can open", () => {
+    expect(
+      formatProblems([
+        { file: "src/sections/hero.tsx", line: 12, column: 8, message: 'Expected ">"' },
+        { file: "src/lib/cart.ts", line: null, column: null, message: 'Could not find "./x".' },
+        { file: null, line: null, column: null, message: "eval() is not allowed" },
+      ]),
+    ).toBe(
+      [
+        '  src/sections/hero.tsx:12:8  Expected ">"',
+        '  src/lib/cart.ts  Could not find "./x".',
+        "  eval() is not allowed",
+      ].join("\n"),
+    );
   });
 });

@@ -45,6 +45,7 @@ numu-theme check                   Validate theme.json + schemas + locales
 numu-theme lint [--strict]         Static analysis (12 rules)
 numu-theme build                   Validate + production build → dist/ (warns > 5 MB)
 numu-theme deploy --store <id>     Put the theme on a store you own (no partner account)
+numu-theme deploy --store <id> --preview   Build it without going live and print a preview link
 numu-theme push                    Upload dist/ to developer sandbox
 numu-theme submit --theme-id <id>  Submit dist/ for marketplace review
 numu-theme install <theme-id>      Install a theme into a test store

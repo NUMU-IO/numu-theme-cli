@@ -103,7 +103,7 @@ function fail(message: string): never {
 function explain(status: number, data: unknown): string {
   if (status === 401) return "Not logged in, or the token expired. Run: numu-theme login";
   if (status === 403 || status === 404) {
-    return "This account cannot change that store's theme. Check the store id, and that you are logged in as the store's owner.";
+    return "This account cannot change that store's theme. Check the store id, and that you are logged in as the store's owner or as a team member whose role has the Themes permissions.";
   }
   const detail =
     data && typeof data === "object" && "detail" in data
@@ -112,9 +112,30 @@ function explain(status: number, data: unknown): string {
   return `Request failed (${status}): ${typeof detail === "string" ? detail : JSON.stringify(detail)}`;
 }
 
+export interface BuildProblem {
+  file: string | null;
+  line: number | null;
+  column: number | null;
+  message: string;
+}
+
 interface BuildStatus {
   status: string;
   error?: string | null;
+  problems?: BuildProblem[];
+}
+
+/** Where a failed build points, one place per line, as an editor's terminal
+ *  links them: `src/sections/hero.tsx:12:8  Expected ">"`. */
+export function formatProblems(problems: BuildProblem[]): string {
+  return problems
+    .map((p) => {
+      const where = p.file
+        ? `${p.file}${p.line ? `:${p.line}${p.column ? `:${p.column}` : ""}` : ""}  `
+        : "";
+      return `  ${where}${p.message}`;
+    })
+    .join("\n");
 }
 
 /**
@@ -138,12 +159,18 @@ export const deployCommand = new Command("deploy")
     "--no-publish",
     "Upload only; review and publish from the hub's code editor",
   )
+  .option(
+    "--preview",
+    "Build without going live and print a link that shows it on the store",
+    false,
+  )
   .action(
     async (options: {
       dir: string;
       store?: string;
       prune: boolean;
       publish: boolean;
+      preview: boolean;
     }) => {
       const config = loadConfig();
       if (!config.token) fail("Not logged in. Run: numu-theme login");
@@ -237,12 +264,15 @@ export const deployCommand = new Command("deploy")
         return;
       }
 
+      const live = !options.preview;
       console.log(
-        "Publishing. Shoppers see this theme as soon as the build passes.",
+        live
+          ? "Publishing. Shoppers see this theme as soon as the build passes."
+          : "Building a preview. Shoppers stay on the current theme.",
       );
       const started = await apiRequest<{ build_id: string }>(
         "POST",
-        `${base}/publish`,
+        `${base}/${live ? "publish" : "build"}`,
       );
       if (started.status !== 200 && started.status !== 202) {
         fail(explain(started.status, started.data));
@@ -263,12 +293,30 @@ export const deployCommand = new Command("deploy")
           console.log(`  ${last}`);
         }
         if (last === "complete") {
-          console.log("\n✓ Live on your store.");
+          if (live) {
+            console.log("\n✓ Live on your store.");
+            return;
+          }
+          const preview = await apiRequest<{ preview_url: string }>(
+            "POST",
+            `${base}/builds/${started.data.build_id}/preview`,
+          );
+          if (preview.status !== 200) {
+            fail(explain(preview.status, preview.data));
+          }
+          console.log(
+            `\n✓ Built, not live. See it on the store (the link works for 30 minutes, in the browser that opens it):\n  ${preview.data.preview_url}\n\nTo make it live, run this again without --preview, or press "Make it live" in the hub's code editor.`,
+          );
           return;
         }
         if (last === "failed") {
+          const problems = poll.data.problems ?? [];
           fail(
-            `\nThe build failed, and your store is unchanged:\n${poll.data.error ?? "(no detail)"}`,
+            `\nThe build failed, and your store is unchanged:\n${
+              problems.length
+                ? formatProblems(problems)
+                : (poll.data.error ?? "(no detail)")
+            }`,
           );
         }
       }
