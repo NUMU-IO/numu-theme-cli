@@ -127,7 +127,7 @@ export const submitCommand = new Command("submit")
         console.log(`  Status:     ${submitRes.data.status}`);
         console.log("\n  Poll status with:");
         console.log(
-          `    numu-theme status --version ${submitRes.data.version_id}`,
+          `    numu-theme status --version-id ${submitRes.data.version_id}`,
         );
       } else {
         console.error(

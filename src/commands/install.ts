@@ -275,7 +275,7 @@ export const installCommand = new Command("install")
       if (Date.now() >= deadline) {
         console.error(
           `\nTimed out waiting for build (${options.pollTimeout}s). ` +
-            `Run \`numu-theme status --version ${versionId}\` to keep watching.`,
+            `Run \`numu-theme status --version-id ${versionId}\` to keep watching.`,
         );
         process.exit(1);
       }

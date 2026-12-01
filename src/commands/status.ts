@@ -31,7 +31,7 @@ interface VersionStatus {
 
 interface Options {
   build?: string;
-  version?: string;
+  versionId?: string;
   watch?: boolean;
   interval?: string;
 }
@@ -46,7 +46,9 @@ export const statusCommand = new Command("status")
   .description("Poll the status of a theme build or marketplace version")
   .option("--build <build_id>", "Build ID returned by `numu-theme push`")
   .option(
-    "--version <version_id>",
+    // Not "--version": the program owns that flag, so commander printed the
+    // CLI version and never reached this command.
+    "--version-id <version_id>",
     "Marketplace version ID returned by `numu-theme submit`",
   )
   .option("-w, --watch", "Poll until the build reaches a terminal state")
@@ -61,12 +63,12 @@ export const statusCommand = new Command("status")
       console.error("Not logged in. Run: numu-theme login");
       process.exit(1);
     }
-    if (!options.build && !options.version) {
-      console.error("Provide --build <id> or --version <id>");
+    if (!options.build && !options.versionId) {
+      console.error("Provide --build <id> or --version-id <id>");
       process.exit(1);
     }
-    if (options.build && options.version) {
-      console.error("Use one of --build or --version, not both");
+    if (options.build && options.versionId) {
+      console.error("Use one of --build or --version-id, not both");
       process.exit(1);
     }
 
@@ -111,13 +113,13 @@ export const statusCommand = new Command("status")
         return { done: terminal, failed };
       }
 
-      // --version path
+      // --version-id path
       const res = await apiRequest<VersionStatus>(
         "GET",
-        `/marketplace/developer/versions/${encodeURIComponent(options.version!)}/status`,
+        `/marketplace/developer/versions/${encodeURIComponent(options.versionId!)}/status`,
       );
       if (res.status === 404) {
-        console.error(`Version ${options.version} not found`);
+        console.error(`Version ${options.versionId} not found`);
         return { done: true, failed: true };
       }
       if (res.status >= 300) {
